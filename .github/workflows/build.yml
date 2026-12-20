@@ -1,0 +1,25 @@
+name: build
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q "jarvis-android (1).zip"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - run: gradle -p jarvis-android assembleDebug --no-daemon
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp jarvis-android/app/build/outputs/apk/debug/app-debug.apk jarvis.apk
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest jarvis.apk --title "JARVIS" --notes "APK de teste"
